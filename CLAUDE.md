@@ -20,13 +20,13 @@ etbs が配布する WordPress プラグイン。共通ルールの正本は `~/
 
 | ブランチ | 中身 | 配信経路 |
 |---|---|---|
-| **`wporg`** | **wp.org 版（`ETBS Edit Conflict Guard`）。ここが wp.org 版の恒久の幹** | wordpress.org の SVN。**人が `svn ci` を押したときだけ** |
+| **`wporg`** | **wp.org 版（`ETBS Edit Conflict Guard`）。ここが wp.org 版の恒久の幹** | wordpress.org の SVN。**`svn ci` を実行したときだけ（実行の直前に担当者の承認を得る）** |
 | `dist` | 旧 EditLock 1.0.x（別プラグイン） | 同梱 PUC。**push した瞬間に既存 約19サイトへ** |
 
 ★★ **`wporg` は `dist` 一本という共通ルール（`~/.claude/etbs-plugin-rules.md` §1）の意図的な例外。**
 棚卸しで「残置ブランチ」として削除しないこと。正本の EditLock 節にも同じ記載がある。
 
-★ **`wporg` へのマージは配信ではない。** 配信は SVN commit（人が押す）。この違いが下の「版数」節の
+★ **`wporg` へのマージは配信ではない。** 配信は SVN commit（実行の直前に担当者の承認を得る・2026-12-09〜）。この違いが下の「版数」節の
 例外の根拠になっている。
 
 ### ★★ 接頭辞のルール
@@ -309,7 +309,7 @@ $GLOBALS['wp_textdomain_registry']->get( 'etbs-edit-conflict-guard', 'ja' );
 ★★★ **`dist` 系列では、実装の PR で版数を上げてはいけない。** 実装コミットだけを積むこと。
 
 ★ **`wporg` 系列（wp.org 版）はこの規定の対象外。** 禁止の根拠は「`dist` は push＝即配信」であって、
-`wporg` にその経路は無い（配信は人が押す SVN commit）。加えて Plugin Check の `stable_tag_mismatch` は
+`wporg` にその経路は無い（配信は担当者の承認を得て実行する SVN commit）。加えて Plugin Check の `stable_tag_mismatch` は
 `Version:` と `Stable tag:` の一致を見るため、版数を抜いた木は提出物と別物になり、提出用 zip は
 `git archive` で作るので**版数が git に無いと提出物を履歴から再現できない**。上の「ブランチ」節を参照。
 
