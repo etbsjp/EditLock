@@ -379,7 +379,7 @@ msgstr "古い画面からの保存"
 
 #: inc/class-etbs-ecg-settings-page.php:223
 msgid "Stop the save when the post was saved elsewhere after the edit screen was opened"
-msgstr "編集画面を開いた後にほかで保存された投稿は、保存を止める"
+msgstr "編集画面を開いた後に別の画面で保存された投稿は、保存を止める"
 
 #: inc/class-etbs-ecg-settings-page.php:226
 msgid "The screen says who saved the post and what changed. Anyone who can edit the post can then view the latest version, or overwrite it."
@@ -411,23 +411,23 @@ msgstr "上書きして保存すると、その画面での変更が消えるこ
 #: inc/stale-save.php:277
 #, php-format
 msgid "Another user saved this post at %s, after you opened this screen."
-msgstr "この画面を開いた後に、別のユーザーが %s に保存しました。"
+msgstr "この画面を開いた後に、他のユーザーが %s に保存しました。"
 
 #: inc/stale-save.php:278
 msgid "If you overwrite it, that user's changes may be lost."
-msgstr "上書きして保存すると、そのユーザーの変更が消えることがあります。"
+msgstr "上書きして保存すると、他のユーザーの変更が消えることがあります。"
 
 #. translators: 1: name of the user who saved the post, 2: time of the save
 #: inc/stale-save.php:281
 #, php-format
 msgid "%1$s saved this post at %2$s, after you opened this screen."
-msgstr "この画面を開いた後に、%1$sさんが %2$s に保存しました。"
+msgstr "この画面を開いた後に、%1$s さんが %2$s に保存しました。"
 
 #. translators: %s: name of the user who saved the post
 #: inc/stale-save.php:283
 #, php-format
 msgid "If you overwrite it, the changes made by %s may be lost."
-msgstr "上書きして保存すると、%sさんの変更が消えることがあります。"
+msgstr "上書きして保存すると、%s さんの変更が消えることがあります。"
 
 #: inc/stale-save.php:289
 msgctxt "changed item"
@@ -462,7 +462,7 @@ msgstr "カスタムフィールドなど、その他の項目"
 #: inc/stale-save.php:306
 #, php-format
 msgid "Changed: %s"
-msgstr "変わった項目：%s"
+msgstr "変わった項目: %s"
 
 #: inc/stale-save.php:446
 msgid "The title, content and excerpt you entered were kept as an autosave. Open the edit screen again to restore them."
@@ -470,7 +470,7 @@ msgstr "入力したタイトル・本文・抜粋は、自動保存として残
 
 #: inc/stale-save.php:448
 msgid "Use your browser's Back button to return to the edit screen and copy what you entered."
-msgstr "ブラウザの「戻る」で編集画面に戻り、入力した内容を控えてください。"
+msgstr "ブラウザーの「戻る」で編集画面に戻り、入力した内容を控えてください。"
 
 #: inc/stale-save.php:451
 msgid "Open the edit screen again"
