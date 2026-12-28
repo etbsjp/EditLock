@@ -29,6 +29,31 @@
 	background: rgba(0, 0, 0, 0.5);
 }
 
+/* Line breaks（改行位置。ダイアログと、クラシックエディタの通知で共通）
+   ========================================================================== */
+
+/* A long display name (an e-mail address, say) has no break point, so let it wrap instead of overflowing at 360px. */
+.edlk-dialog__title,
+.edlk-dialog__body,
+.edlk-dialog__admin,
+.edlk-notice p {
+	overflow-wrap: anywhere;
+	line-break: strict;
+}
+
+/*
+ * The name and the time change the length of these sentences, so the break cannot be placed by hand.
+ * auto-phrase breaks between Japanese phrases; a browser without it ignores the line.
+ * 名前と時刻で文の長さが変わるため、改行位置は手で決められない。auto-phrase は日本語を文節で改行する。
+ * 未対応のブラウザはこの行を無視する。
+ */
+.edlk-dialog__title:lang(ja),
+.edlk-dialog__body:lang(ja),
+.edlk-dialog__admin:lang(ja),
+.edlk-notice p:lang(ja) {
+	word-break: auto-phrase;
+}
+
 /* Inner box（padding はここに持たせる。dialog 自体に持たせると、余白のクリックで閉じてしまう）
    ========================================================================== */
 
@@ -37,14 +62,9 @@
 	padding: 24px 28px;
 }
 
-/* A long display name (an e-mail address, say) has no break point, so let it wrap instead of overflowing at 360px. */
-.edlk-dialog__title,
-.edlk-dialog__body {
-	overflow-wrap: anywhere;
-}
-
 .edlk-dialog__title {
 	margin: 0 0 8px;
+	text-wrap: balance;
 	font-size: 15px;
 	font-weight: 600;
 	line-height: 1.4;
@@ -70,11 +90,22 @@
 	display: none;
 }
 
-/* Out-of-date screen（古い画面からの保存を止めたとき。ボタンが3つ並ぶ幅にする）
+/* Out-of-date screen（古い画面からの保存を止めたとき。見出しに名前と時刻が入るため、幅を広めにする）
    ========================================================================== */
 
 .edlk-dialog--stale {
 	max-width: min(480px, calc(100vw - 32px));
+}
+
+/*
+ * For browsers without auto-phrase: keep-all breaks only after punctuation and spaces. Only this title
+ * gets it, because its parts are short. A long sentence would be cut anywhere, even before a full stop.
+ * auto-phrase 未対応のブラウザ向け。keep-all は句読点と空白の後だけで改行する。区切りの短いこの見出し
+ * だけに使う。長い文に使うと、句点の前を含むどこででも切れてしまう。
+ */
+.edlk-dialog--stale .edlk-dialog__title:lang(ja) {
+	word-break: keep-all;
+	word-break: auto-phrase;
 }
 
 /* The consequence of overwriting is separate from what happened. */
@@ -83,7 +114,7 @@
 	margin-top: 16px;
 }
 
-/* Buttons（ボタン。狭い幅では折り返す）
+/* Buttons（ボタン）
    ========================================================================== */
 
 .edlk-dialog__buttons {
@@ -98,4 +129,19 @@
 /* 管理画面の .button は display を指定しており、hidden 属性に勝ってしまう。 */
 .edlk-dialog__buttons .button[hidden] {
 	display: none;
+}
+
+/*
+ * Three buttons do not fit in one row at 360px, nor at any width in some languages, and a wrapped row
+ * leaves their edges uneven. So they are always stacked at the same width.
+ * 3つのボタンは 360px では1段に収まらず、言語によっては広い画面でも収まらない。折り返すと端が揃わない
+ * ため、幅によらず縦に積んで同じ幅にする。
+ */
+.edlk-dialog--stale .edlk-dialog__buttons {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+.edlk-dialog--stale .edlk-dialog__buttons .button {
+	text-align: center;
 }
