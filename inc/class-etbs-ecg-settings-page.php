@@ -115,6 +115,12 @@ class Etbs_Ecg_Settings_Page {
 
 		update_option( 'edlk_guard_trash', ! empty( $_POST['edlk_guard_trash'] ) );
 
+		// Stored as a string: update_option() does not save false over an option that was never saved,
+		// so turning this off (it is on by default) would have no effect.
+		// 文字列で保存する。未保存のオプションに false を渡しても update_option() は保存しないため、
+		// 初期値が「入」のこの設定を切っても効かなくなる.
+		update_option( 'edlk_guard_stale', empty( $_POST['edlk_guard_stale'] ) ? '0' : '1' );
+
 		wp_safe_redirect(
 			add_query_arg(
 				array(
@@ -161,6 +167,7 @@ class Etbs_Ecg_Settings_Page {
 		$excluded     = edlk_get_excluded_post_types();
 		$post_types   = edlk_get_editable_post_types();
 		$guard_trash  = edlk_is_trash_guard_enabled();
+		$guard_stale  = edlk_is_stale_guard_enabled();
 		$active_locks = Etbs_Ecg_Lock_Manager::get_active_locks();
 		?>
 		<div class="wrap edlk-settings">
@@ -206,6 +213,18 @@ class Etbs_Ecg_Settings_Page {
 								</label>
 							<?php endforeach; ?>
 							<p class="description"><?php esc_html_e( 'Checked post types are excluded from locking (all unchecked types are included).', 'etbs-edit-conflict-guard' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Saving from an old screen', 'etbs-edit-conflict-guard' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" id="edlk_guard_stale" name="edlk_guard_stale" value="1" <?php checked( $guard_stale ); ?>>
+								<?php esc_html_e( 'Stop the save when the post was saved elsewhere after the edit screen was opened', 'etbs-edit-conflict-guard' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'The screen says who saved the post and what changed. Anyone who can edit the post can then view the latest version, or overwrite it.', 'etbs-edit-conflict-guard' ); ?>
+							</p>
 						</td>
 					</tr>
 					<tr>

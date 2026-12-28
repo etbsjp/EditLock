@@ -294,10 +294,11 @@ $GLOBALS['wp_textdomain_registry']->get( 'etbs-edit-conflict-guard', 'ja' );
 
 このプラグインでの当てはめ:
 
-- **残す** … `edlk_ttl_seconds` / `edlk_excluded_post_types` / `edlk_guard_trash`
+- **残す** … `edlk_ttl_seconds` / `edlk_excluded_post_types` / `edlk_guard_trash` / `edlk_guard_stale`
   （いずれも利用者が設定した値）
 - **消す** … `{prefix}edlk_locks` テーブル（編集中ロックの一時状態）、
-  `edlk_cleanup_cron`（自分で仕掛けた cron）
+  `edlk_cleanup_cron`（自分で仕掛けた cron）、投稿メタ `_edlk_last_save`（最後の保存の印。
+  投稿メタだが利用者が作った内容ではなく、このプラグインだけが使う記録なので「消す」側。#25）
 
 ★ 「オプションを消していない」のは判断の結果であって書き忘れではない。逆に `DROP TABLE` と
 `wp_unschedule_hook()` を「方針違反」と読んで消さないこと。独自テーブルと cron を持つのは

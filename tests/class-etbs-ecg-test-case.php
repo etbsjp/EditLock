@@ -40,7 +40,8 @@ abstract class Etbs_Ecg_Test_Case extends WP_UnitTestCase {
 		// The stored session ID is a function-level static, so it leaks from one test into the next.
 		// 保持しているセッション ID は関数内 static なので、放っておくと次のテストへ漏れる.
 		edlk_current_session_id( '' );
-		unset( $_POST['edlk_session_id'], $_REQUEST['bulk_edit'], $_GET['meta-box-loader'], $_SERVER['HTTP_X_EDLK_SESSION'] );
+		edlk_saved_in_request( 0, true );
+		unset( $_POST['edlk_session_id'], $_REQUEST['bulk_edit'], $_GET['meta-box-loader'], $_SERVER['HTTP_X_EDLK_SESSION'], $_POST['edlk_mark'], $_POST['data'], $_SERVER['HTTP_X_EDLK_MARK'] );
 		// The meta box save is only recognised on wp-admin/post.php, which is where core sends it.
 		// メタボックス保存と見なすのは wp-admin/post.php だけ（コアが送る先）.
 		$this->original_pagenow = isset( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : null;
@@ -59,7 +60,7 @@ abstract class Etbs_Ecg_Test_Case extends WP_UnitTestCase {
 		remove_all_filters( 'wp_doing_cron' );
 		remove_all_filters( 'wp_doing_ajax' );
 		remove_all_filters( 'wp_die_ajax_handler' );
-		unset( $_POST['edlk_session_id'], $_REQUEST['bulk_edit'], $_GET['meta-box-loader'], $_SERVER['HTTP_X_EDLK_SESSION'] );
+		unset( $_POST['edlk_session_id'], $_REQUEST['bulk_edit'], $_GET['meta-box-loader'], $_SERVER['HTTP_X_EDLK_SESSION'], $_POST['edlk_mark'], $_POST['data'], $_SERVER['HTTP_X_EDLK_MARK'] );
 		if ( null === $this->original_pagenow ) {
 			unset( $GLOBALS['pagenow'] );
 		} else {

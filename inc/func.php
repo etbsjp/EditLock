@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Load module files.
 require_once __DIR__ . '/class-etbs-ecg-lock-manager.php';
+require_once __DIR__ . '/class-etbs-ecg-save-mark.php';
+require_once __DIR__ . '/stale-save.php';
 require_once __DIR__ . '/class-etbs-ecg-settings-page.php';
 
 /*
@@ -453,6 +455,11 @@ if ( ! function_exists( 'edlk_enqueue_editor_script' ) ) {
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 				'nonce'       => wp_create_nonce( 'edlk_nonce' ),
 				'postId'      => (int) $post->ID,
+				// Starting point of this screen, compared with the last save on every save.
+				// この画面の出発点。保存のたびに、最後の保存と比べる.
+				'markBase'    => edlk_get_opening_token( $post->ID ),
+				'markHashes'  => Etbs_Ecg_Save_Mark::hash_fields( $post->ID ),
+				'restBase'    => edlk_get_rest_base( $post->post_type ),
 				// Only administrators are shown the way to force-release a lock.
 				// ロックの強制解除への導線は管理者にだけ見せる.
 				'settingsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'options-general.php?page=edlk-settings' ) : '',
@@ -482,6 +489,9 @@ if ( ! function_exists( 'edlk_enqueue_editor_script' ) ) {
 					/* translators: %1$s: display name of the current user's own account (this string is used as a JS template). */
 					'selfNoticeLine1' => __( 'This post is open in another edit screen under the same account (%1$s).', 'etbs-edit-conflict-guard' ),
 					'selfNoticeLine2' => __( 'You cannot save from this screen. Continue editing in the edit screen you opened first.', 'etbs-edit-conflict-guard' ),
+					'viewLatest'      => __( 'View the latest in a new tab', 'etbs-edit-conflict-guard' ),
+					'overwriteButton' => __( 'Overwrite and save', 'etbs-edit-conflict-guard' ),
+					'staleNotice'     => __( 'Check the latest version before you save.', 'etbs-edit-conflict-guard' ),
 				),
 			)
 		);
@@ -510,7 +520,12 @@ if ( ! function_exists( 'edlk_ajax_acquire' ) ) {
 		}
 
 		$status = Etbs_Ecg_Lock_Manager::acquire( $post_id, $session_id, get_current_user_id(), edlk_get_ttl() );
-		edlk_send_lock_status( $status, $session_id );
+		wp_send_json_success(
+			array_merge(
+				edlk_get_lock_status_payload( $status, $session_id ),
+				edlk_get_mark_status( $post_id, edlk_get_request_mark( $post_id ) )
+			)
+		);
 	}
 	add_action( 'wp_ajax_edlk_acquire', 'edlk_ajax_acquire' );
 }
@@ -567,19 +582,6 @@ if ( ! function_exists( 'edlk_get_lock_status_payload' ) ) {
 			'holderIsSelf' => $holder['is_self'],
 			'expiresAt'    => $status['expires_at'],
 		);
-	}
-}
-
-if ( ! function_exists( 'edlk_send_lock_status' ) ) {
-	/**
-	 * Sends the AJAX JSON response describing the current lock status.
-	 *
-	 * @param array|null $status     Lock status row from Etbs_Ecg_Lock_Manager, or null if unlocked.
-	 * @param string     $session_id Session ID of the requesting client.
-	 * @return void
-	 */
-	function edlk_send_lock_status( $status, $session_id ) {
-		wp_send_json_success( edlk_get_lock_status_payload( $status, $session_id ) );
 	}
 }
 
