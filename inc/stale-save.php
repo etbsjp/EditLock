@@ -386,6 +386,13 @@ if ( ! function_exists( 'edlk_keep_as_autosave' ) ) {
 	 * Keeps the title, content and excerpt of a save that is about to be stopped, as an autosave.
 	 * これから止める保存のタイトル・本文・抜粋を、自動保存として残す。
 	 *
+	 * Nothing else of the stopped save may be written. Creating the autosave fires save_post while the
+	 * submitted form and its nonce are still valid, and update_post_meta() turns a revision ID into its
+	 * parent's, so another plugin's meta box handler would write the old screen's values into the post.
+	 * 止めた保存のほかの値は書き込ませない。自動保存を作ると、送信されたフォームと nonce が有効なまま
+	 * save_post が発火する。update_post_meta() はリビジョンの ID を親投稿の ID に読み替えるので、
+	 * ほかのプラグインのメタボックス保存が、古い画面の値を投稿本体に書いてしまう。
+	 *
 	 * @param WP_Post $post Post as it is saved now.
 	 * @param array   $data Unslashed post data that was about to be saved.
 	 * @return bool True when the input was kept.
@@ -394,6 +401,16 @@ if ( ! function_exists( 'edlk_keep_as_autosave' ) ) {
 		if ( ! function_exists( 'wp_create_post_autosave' ) ) {
 			return false;
 		}
+
+		// A plugin updating the post from save_post is stopped too and comes back here. The input is already
+		// kept by then; keeping that second update would replace it.
+		// save_post の中で投稿本体を更新するプラグインも止まり、もう一度ここに来る。入力はすでに残って
+		// いるので、2回目の内容で置き換えない.
+		static $is_keeping = false;
+		if ( $is_keeping ) {
+			return true;
+		}
+
 		$input = array(
 			'post_ID'     => $post->ID,
 			'post_type'   => $post->post_type,
@@ -402,7 +419,39 @@ if ( ! function_exists( 'edlk_keep_as_autosave' ) ) {
 		foreach ( array( 'post_title', 'post_content', 'post_excerpt' ) as $field ) {
 			$input[ $field ] = isset( $data[ $field ] ) ? $data[ $field ] : $post->$field;
 		}
-		$autosave_id = wp_create_post_autosave( wp_slash( $input ) );
+
+		// Hide the submitted form. Only the two fields this plugin's own gates read stay, so that a plugin
+		// updating the post itself from save_post is still stopped.
+		// 送信されたフォームを隠す。残すのは自分のゲートが読む2つの欄だけ。save_post の中で投稿本体を
+		// 更新するプラグインがあっても、引き続き止めるため.
+		// phpcs:disable WordPress.Security.NonceVerification -- Core has verified the nonce; the values are only put aside.
+		$submitted = array( $_POST, $_REQUEST, $_FILES );
+		$_POST     = array_intersect_key( $_POST, array_flip( array( 'edlk_mark', 'edlk_session_id' ) ) );
+		$_REQUEST  = array();
+		$_FILES    = array();
+		// phpcs:enable
+
+		// With the form hidden, a handler that does not check for its field would save an empty value.
+		// So refuse every write to the post's own meta as well.
+		// フォームを隠すと、欄の有無を確かめない処理は空の値を保存する。投稿本体のメタへの書き込みも断る.
+		$refuse_meta = function ( $check, $object_id ) use ( $post ) {
+			return (int) $object_id === (int) $post->ID ? false : $check;
+		};
+		$meta_hooks  = array( 'add_post_metadata', 'update_post_metadata', 'delete_post_metadata' );
+		foreach ( $meta_hooks as $hook ) {
+			add_filter( $hook, $refuse_meta, PHP_INT_MAX, 2 );
+		}
+
+		$is_keeping = true;
+		try {
+			$autosave_id = wp_create_post_autosave( wp_slash( $input ) );
+		} finally {
+			$is_keeping = false;
+			foreach ( $meta_hooks as $hook ) {
+				remove_filter( $hook, $refuse_meta, PHP_INT_MAX );
+			}
+			list( $_POST, $_REQUEST, $_FILES ) = $submitted;
+		}
 		return $autosave_id && ! is_wp_error( $autosave_id );
 	}
 }

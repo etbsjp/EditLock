@@ -430,6 +430,178 @@ class Test_Etbs_Ecg_Stale_Save extends Etbs_Ecg_Test_Case {
 	}
 
 	/**
+	 * Tests that keeping the input as an autosave writes nothing else of the stopped save into the post.
+	 * Another plugin's save_post handler also runs for that autosave, with the form still submitted.
+	 * 入力を自動保存に残すとき、止めた保存のほかの値が投稿本体に書き込まれないことを確かめる。
+	 * ほかのプラグインの save_post の処理は、フォームが送信されたまま、この自動保存でも動く。
+	 *
+	 * @return void
+	 */
+	public function test_edlk_keep_as_autosave() {
+		$read       = function ( $source ) {
+			return isset( $source['box'] ) ? sanitize_text_field( wp_unslash( $source['box'] ) ) : '';
+		};
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'DOING_AUTOSAVE だけを確認する処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					if ( ! ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) && isset( $_POST['box'] ) ) {
+						update_post_meta( $id, 'box', $read( $_POST ) );
+					}
+				},
+			),
+			array(
+				'test_condition_name' => 'nonce を確認する処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					if ( isset( $_POST['box_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['box_nonce'] ), 'box' ) ) {
+						update_post_meta( $id, 'box', $read( $_POST ) );
+					}
+				},
+			),
+			array(
+				'test_condition_name' => '$_REQUEST から読む処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					if ( isset( $_REQUEST['box'] ) ) {
+						update_post_meta( $id, 'box', $read( $_REQUEST ) );
+					}
+				},
+			),
+			array(
+				'test_condition_name' => '$_FILES から読む処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					if ( isset( $_FILES['box'] ) ) {
+						update_post_meta( $id, 'box', $read( array( 'box' => $_FILES['box']['name'] ) ) );
+					}
+				},
+			),
+			array(
+				'test_condition_name' => '値が無いと空で保存する処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					update_post_meta( $id, 'box', $read( $_POST ) );
+				},
+			),
+			array(
+				'test_condition_name' => 'メタを消してから足し直す処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					$parent = wp_is_post_revision( $id );
+					delete_post_meta( $id, 'box' );
+					add_post_meta( $parent ? $parent : $id, 'box', $read( $_POST ) );
+				},
+			),
+			array(
+				'test_condition_name' => '投稿メタ以外の場所にも保存する処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					update_post_meta( $id, 'box', $read( $_POST ) );
+					// Reads all three, so leaving any one of them visible is noticed.
+					// 3つとも読むので、どれか1つでも隠し忘れると気づける.
+					foreach ( array( $_POST, $_REQUEST, isset( $_FILES['box'] ) ? array( 'box' => $_FILES['box']['name'] ) : array() ) as $source ) {
+						if ( isset( $source['box'] ) ) {
+							update_option( 'edlk_test_box', $read( $source ) );
+						}
+					}
+				},
+			),
+			array(
+				'test_condition_name' => '投稿本体のタイトルも書き換える処理',
+				'handler'             => function ( $id ) use ( $read ) {
+					static $running = false;
+					if ( $running ) {
+						return;
+					}
+					$running = true;
+					$parent  = wp_is_post_revision( $id );
+					update_post_meta( $id, 'box', $read( $_POST ) );
+					try {
+						wp_update_post(
+							array(
+								'ID'         => $parent ? $parent : $id,
+								'post_title' => 'Title ' . $read( $_POST ),
+							)
+						);
+					} finally {
+						$running = false;
+					}
+				},
+			),
+		);
+		$original   = array( $_POST, $_REQUEST, $_FILES );
+
+		foreach ( $test_cases as $test_case ) {
+			foreach ( array( 'edit_post', 'post_preview' ) as $save ) {
+				$case    = $test_case['test_condition_name'] . '（' . $save . '）';
+				$post_id = $this->create_post( array( 'post_status' => 'draft' ) );
+				$mark_a  = $this->open_screen( $post_id, $this->user_a, 'screen-a' );
+				$mark_b  = $this->open_screen( $post_id, $this->user_b, 'screen-b' );
+				add_action( 'save_post', $test_case['handler'] );
+
+				// B saves first. This also shows that the handler really writes.
+				// B が先に保存する。処理が本当に書き込むことの確認も兼ねる.
+				$this->submit_form( $post_id, $this->user_b, $mark_b, 'Bob' );
+				edit_post();
+				$this->assertSame( array( 'Bob' ), get_post_meta( $post_id, 'box' ), $case );
+				$title  = get_post( $post_id )->post_title;
+				$option = get_option( 'edlk_test_box' );
+
+				// B closes the screen, then A saves or previews from the old one.
+				// B が画面を閉じた後、A が古い画面から保存またはプレビューする.
+				delete_post_meta( $post_id, '_edit_lock' );
+				$this->submit_form( $post_id, $this->user_a, $mark_a, 'Alice' );
+				$form   = array( $_POST['box'], $_REQUEST['box'], $_FILES['box'] );
+				$status = null;
+				try {
+					$save();
+				} catch ( WPDieException $e ) {
+					$status = $e->getCode();
+				}
+				remove_action( 'save_post', $test_case['handler'] );
+
+				$this->assertSame( 409, $status, $case );
+				$this->assertSame( array( 'Bob' ), get_post_meta( $post_id, 'box' ), $case . ': 止めた保存が投稿本体のメタを変えた' );
+				$this->assertSame( $option, get_option( 'edlk_test_box' ), $case . ': 止めた保存の値が投稿メタ以外の場所に入った' );
+				$this->assertSame( $title, get_post( $post_id )->post_title, $case );
+				$this->assertSame( 'Bob content', get_post( $post_id )->post_content, $case );
+
+				// The input is kept, and everything put aside is back.
+				// 入力は残り、退避したものはすべて戻っている.
+				$autosave = wp_get_post_autosave( $post_id, $this->user_a );
+				$this->assertNotFalse( $autosave, $case );
+				$this->assertSame( 'Alice content', $autosave->post_content, $case );
+				$this->assertSame( $form, array( $_POST['box'], $_REQUEST['box'], $_FILES['box'] ), $case );
+				$this->assertNotFalse( update_post_meta( $post_id, 'box', 'Later' ), $case . ': 止めた後もメタを書けない' );
+
+				list( $_POST, $_REQUEST, $_FILES ) = $original;
+			}
+		}
+	}
+
+	/**
+	 * Fills the superglobals the way a submitted classic edit form does.
+	 * クラシックの編集フォームを送信したときと同じように、スーパーグローバルを埋める。
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param int    $user_id User who submits the form.
+	 * @param string $mark    Mark field value.
+	 * @param string $value   Value of the other plugin's field, and the start of the content.
+	 * @return void
+	 */
+	private function submit_form( $post_id, $user_id, $mark, $value ) {
+		$this->start_request( $user_id );
+		$this->enter_admin_context();
+		$_POST    = array(
+			'post_ID'              => $post_id,
+			'post_type'            => 'post',
+			'post_author_override' => $this->user_a,
+			'post_title'           => 'Original title',
+			'content'              => $value . ' content',
+			'edlk_mark'            => $mark,
+			'box'                  => $value,
+			'box_nonce'            => wp_create_nonce( 'box' ),
+		);
+		$_REQUEST = $_POST;
+		$_FILES   = array( 'box' => array( 'name' => $value ) );
+	}
+
+	/**
 	 * Tests the REST error, that a REST autosave is not stopped, and that overwriting works.
 	 * REST のエラーの中身、自動保存が止まらないこと、上書きできることを確かめる。
 	 *
