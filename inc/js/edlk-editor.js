@@ -93,7 +93,9 @@
 	function notifyStale( stale ) {
 		if ( ! stale || stale.token === notifiedToken || stale.token === screenMark.overwrite ) { return; }
 		notifiedToken = stale.token;
-		showNotice( 'edlk-stale', '', [ stale.message, stale.changed, i18n.staleNotice ], { label: i18n.viewLatest, url: stale.viewUrl } );
+		// Keep the changed items last: that line has no full stop, and the block editor joins the lines into one string.
+		// 変わった項目は最後に置く。この行だけ句点が無く、ブロックエディタでは全部の行が1つの文字列につながるため。
+		showNotice( 'edlk-stale', '', [ stale.message, i18n.staleNotice, stale.changed ], { label: i18n.viewLatest, url: stale.viewUrl } );
 	}
 
 	/**
