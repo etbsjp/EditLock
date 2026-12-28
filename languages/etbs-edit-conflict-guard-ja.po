@@ -237,7 +237,7 @@ msgstr "閉じる"
 msgid "Save again"
 msgstr "もう一度保存"
 
-#: inc/func.php:427 inc/func.php:768
+#: inc/func.php:427 inc/func.php:768 inc/stale-save.php
 msgid "What you have entered is still on this screen."
 msgstr "編集中の内容はこの画面に残っています。"
 
@@ -372,6 +372,109 @@ msgstr "Edit Conflict Guard がお役に立ちましたら、%s。"
 #, php-format
 msgid "For custom development, please %s."
 msgstr "カスタマイズをご希望の場合は、%s。"
+
+#: inc/class-etbs-ecg-settings-page.php:219
+msgid "Saving from an old screen"
+msgstr "古い画面からの保存"
+
+#: inc/class-etbs-ecg-settings-page.php:223
+msgid "Stop the save when the post was saved elsewhere after the edit screen was opened"
+msgstr "編集画面を開いた後にほかで保存された投稿は、保存を止める"
+
+#: inc/class-etbs-ecg-settings-page.php:226
+msgid "The screen says who saved the post and what changed. Anyone who can edit the post can then view the latest version, or overwrite it."
+msgstr "誰が保存したか、何が変わったかを画面に表示します。その投稿を編集できる人は誰でも、最新の内容を見ることも、上書きして保存することもできます。"
+
+#: inc/func.php:492 inc/stale-save.php:450
+msgid "View the latest in a new tab"
+msgstr "最新の内容を別タブで見る"
+
+#: inc/func.php:493
+msgid "Overwrite and save"
+msgstr "上書きして保存"
+
+#: inc/func.php:494
+msgid "Check the latest version before you save."
+msgstr "保存する前に、最新の内容を確認してください。"
+
+#. translators: %s: time of the save
+#: inc/stale-save.php:273
+#, php-format
+msgid "Another screen under the same account saved this post at %s, after you opened this screen."
+msgstr "この画面を開いた後に、同じアカウントの別の画面が %s に保存しました。"
+
+#: inc/stale-save.php:274
+msgid "If you overwrite it, the changes made in that other screen may be lost."
+msgstr "上書きして保存すると、その画面での変更が消えることがあります。"
+
+#. translators: %s: time of the save
+#: inc/stale-save.php:277
+#, php-format
+msgid "Another user saved this post at %s, after you opened this screen."
+msgstr "この画面を開いた後に、別のユーザーが %s に保存しました。"
+
+#: inc/stale-save.php:278
+msgid "If you overwrite it, that user's changes may be lost."
+msgstr "上書きして保存すると、そのユーザーの変更が消えることがあります。"
+
+#. translators: 1: name of the user who saved the post, 2: time of the save
+#: inc/stale-save.php:281
+#, php-format
+msgid "%1$s saved this post at %2$s, after you opened this screen."
+msgstr "この画面を開いた後に、%1$sさんが %2$s に保存しました。"
+
+#. translators: %s: name of the user who saved the post
+#: inc/stale-save.php:283
+#, php-format
+msgid "If you overwrite it, the changes made by %s may be lost."
+msgstr "上書きして保存すると、%sさんの変更が消えることがあります。"
+
+#: inc/stale-save.php:289
+msgctxt "changed item"
+msgid "Title"
+msgstr "タイトル"
+
+#: inc/stale-save.php:290
+msgctxt "changed item"
+msgid "Content"
+msgstr "本文"
+
+#: inc/stale-save.php:291
+msgctxt "changed item"
+msgid "Excerpt"
+msgstr "抜粋"
+
+#: inc/stale-save.php:292
+msgctxt "changed item"
+msgid "Status"
+msgstr "公開状態"
+
+#: inc/class-etbs-ecg-settings-page.php:44 inc/class-etbs-ecg-settings-page.php:45 inc/class-etbs-ecg-settings-page.php:88 inc/class-etbs-ecg-settings-page.php:89 inc/class-etbs-ecg-settings-page.php:90 inc/class-etbs-ecg-settings-page.php:91 inc/class-etbs-ecg-settings-page.php:105 inc/class-etbs-ecg-settings-page.php:144 inc/class-etbs-ecg-settings-page.php:149 inc/class-etbs-ecg-settings-page.php:174 inc/class-etbs-ecg-settings-page.php:177 inc/class-etbs-ecg-settings-page.php:182 inc/class-etbs-ecg-settings-page.php:183 inc/class-etbs-ecg-settings-page.php:186 inc/class-etbs-ecg-settings-page.php:187 inc/class-etbs-ecg-settings-page.php:197 inc/class-etbs-ecg-settings-page.php:201 inc/class-etbs-ecg-settings-page.php:202 inc/class-etbs-ecg-settings-page.php:207 inc/class-etbs-ecg-settings-page.php:215 inc/class-etbs-ecg-settings-page.php:219 inc/class-etbs-ecg-settings-page.php:223 inc/class-etbs-ecg-settings-page.php:226 inc/class-etbs-ecg-settings-page.php:231 inc/class-etbs-ecg-settings-page.php:235 inc/class-etbs-ecg-settings-page.php:238 inc/class-etbs-ecg-settings-page.php:239 inc/class-etbs-ecg-settings-page.php:241 inc/class-etbs-ecg-settings-page.php:246 inc/class-etbs-ecg-settings-page.php:249 inc/class-etbs-ecg-settings-page.php:253 inc/class-etbs-ecg-settings-page.php:254 inc/class-etbs-ecg-settings-page.php:255 inc/class-etbs-ecg-settings-page.php:256 inc/class-etbs-ecg-settings-page.php:262 inc/class-etbs-ecg-settings-page.php:271 inc/class-etbs-ecg-settings-page.php:274 inc/class-etbs-ecg-settings-page.php:282 inc/class-etbs-ecg-settings-page.php:283 inc/class-etbs-ecg-settings-page.php:284 inc/class-etbs-ecg-settings-page.php:285 inc/class-etbs-ecg-settings-page.php:286 inc/class-etbs-ecg-settings-page.php:287 inc/class-etbs-ecg-settings-page.php:288 inc/class-etbs-ecg-settings-page.php:292 inc/class-etbs-ecg-settings-page.php:296 inc/class-etbs-ecg-settings-page.php:297 inc/func.php:118 inc/func.php:367 inc/func.php:372 inc/func.php:376 inc/func.php:395 inc/func.php:400 inc/func.php:404 inc/func.php:467 inc/func.php:468 inc/func.php:469 inc/func.php:470 inc/func.php:472 inc/func.php:473 inc/func.php:475 inc/func.php:477 inc/func.php:479 inc/func.php:480 inc/func.php:481 inc/func.php:482 inc/func.php:483 inc/func.php:484 inc/func.php:485 inc/func.php:487 inc/func.php:488 inc/func.php:490 inc/func.php:491 inc/func.php:492 inc/func.php:493 inc/func.php:494 inc/func.php:514 inc/func.php:519 inc/func.php:823 inc/func.php:829 inc/func.php:843 inc/func.php:919 inc/func.php:1031 inc/func.php:1179 inc/func.php:1184 inc/func.php:1192 inc/func.php:1193 inc/func.php:1194 inc/func.php:1216 inc/func.php:1237 inc/func.php:1239 inc/func.php:1243 inc/func.php:1247 inc/stale-save.php:273 inc/stale-save.php:274 inc/stale-save.php:277 inc/stale-save.php:278 inc/stale-save.php:281 inc/stale-save.php:283 inc/stale-save.php:289 inc/stale-save.php:290 inc/stale-save.php:291 inc/stale-save.php:292 inc/stale-save.php:299 inc/stale-save.php:300 inc/stale-save.php:306 inc/stale-save.php:446 inc/stale-save.php:448 inc/stale-save.php:450 inc/stale-save.php:451 inc/stale-save.php:455 inc/stale-save.php:501
+msgctxt "separator between changed items"
+msgid ", "
+msgstr "、"
+
+#: inc/stale-save.php:300
+msgid "Other items, such as custom fields"
+msgstr "カスタムフィールドなど、その他の項目"
+
+#. translators: %s: list of the items that changed, e.g. "Title, Content"
+#: inc/stale-save.php:306
+#, php-format
+msgid "Changed: %s"
+msgstr "変わった項目：%s"
+
+#: inc/stale-save.php:446
+msgid "The title, content and excerpt you entered were kept as an autosave. Open the edit screen again to restore them."
+msgstr "入力したタイトル・本文・抜粋は、自動保存として残しました。編集画面を開き直すと復元できます。"
+
+#: inc/stale-save.php:448
+msgid "Use your browser's Back button to return to the edit screen and copy what you entered."
+msgstr "ブラウザの「戻る」で編集画面に戻り、入力した内容を控えてください。"
+
+#: inc/stale-save.php:451
+msgid "Open the edit screen again"
+msgstr "編集画面を開き直す"
 
 #. Description of the plugin
 #: etbs-edit-conflict-guard.php

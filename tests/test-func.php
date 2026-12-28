@@ -271,7 +271,7 @@ class Test_Etbs_Ecg_Func extends Etbs_Ecg_Test_Case {
 	}
 
 	/**
-	 * Tests edlk_get_lock_status_payload() (what edlk_send_lock_status() sends).
+	 * Tests edlk_get_lock_status_payload() (the lock part of what edlk_ajax_acquire() sends).
 	 *
 	 * @return void
 	 */

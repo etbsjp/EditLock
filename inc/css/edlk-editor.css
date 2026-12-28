@@ -70,6 +70,19 @@
 	display: none;
 }
 
+/* Out-of-date screen（古い画面からの保存を止めたとき。ボタンが3つ並ぶ幅にする）
+   ========================================================================== */
+
+.edlk-dialog--stale {
+	max-width: min(480px, calc(100vw - 32px));
+}
+
+/* The consequence of overwriting is separate from what happened. */
+/* 上書きした結果の話は、起きた事の説明と分ける。 */
+.edlk-dialog--stale .edlk-dialog__body p:last-child {
+	margin-top: 16px;
+}
+
 /* Buttons（ボタン。狭い幅では折り返す）
    ========================================================================== */
 
@@ -79,4 +92,10 @@
 	gap: 8px;
 	justify-content: flex-end;
 	margin-top: 16px;
+}
+
+/* The admin's .button sets display, which would win over the hidden attribute. */
+/* 管理画面の .button は display を指定しており、hidden 属性に勝ってしまう。 */
+.edlk-dialog__buttons .button[hidden] {
+	display: none;
 }

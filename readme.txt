@@ -21,6 +21,7 @@ ETBS Edit Conflict Guard adds a real, per-post exclusive lock on top of that not
 * Opening a post's edit screen tries to acquire a lock on that post (first person to open it gets the lock).
 * While the edit screen stays open, the lock is automatically extended through the standard WordPress Heartbeat API.
 * Clicking Save Draft, Update, or Publish (Classic Editor or Block Editor) checks the lock. If someone else (including another edit screen of the same account) holds it, the save is blocked and a modal explains why.
+* If someone saved the post after you opened your screen, your save is stopped even when the lock is already free. The message says who saved it, when, and which of the title, content, excerpt and status changed. You can view the latest version in a new tab, or overwrite it. While your screen is open, a notice also tells you before you save.
 * The lock is released when you leave the edit screen, or when Heartbeat stops (for example the tab is closed) and the lock's expiration time passes. A Classic Editor save also releases it, because the screen reloads. A Block Editor save keeps it, because you keep editing in the same tab.
 * Autosaves neither take nor release the lock, and the lock never blocks them.
 * The block is enforced on the server as well, on the Classic Editor's post save and the Block Editor's REST save, so the lock still holds even with JavaScript disabled or the connection unreliable.
@@ -34,6 +35,7 @@ Under Settings > Edit Conflict Guard:
 
 * Lock expiration, in seconds.
 * Post types to exclude from locking.
+* Whether a save from an old screen is stopped, that is, one opened before someone else saved the post (on by default).
 * Whether moving a locked post to trash is also blocked (off by default; when on, any move-to-trash of a locked post is blocked, even from the lock holder's own other tab — force delete is not affected).
 * A live table of every post currently locked, with a per-row Force Release button for administrators.
 
@@ -49,6 +51,10 @@ Edit Conflict Guard is intentionally strict and, as a result, has a few rough ed
 6. **Autosave is not blocked.** WordPress core usually keeps an autosave away from the post itself by storing it as a separate, per-user revision. Two cases are different: a draft's own author autosaving that draft, and one account having the same draft open in two tabs. There, the autosave writes to the draft directly, so it can overwrite what someone else saved -- including while this plugin's lock is held by another user. WordPress 7.0 and later narrows this by checking WordPress's own edit lock first; earlier versions do not check it at all. The notice shown when a second tab opens asks you not to keep editing there, which avoids the two-tab case.
 7. **Block Editor "Take over" button.** WordPress's own "Take over" button in the Block Editor cannot be removed by a plugin. Taking over moves WordPress's lock but not this plugin's, so saving stays blocked until the other editor closes their screen or an administrator force-releases the lock.
 8. **Saves made without WP_ADMIN defined are not blocked.** WP-Cron, WP-CLI, XML-RPC and front-end code that calls `wp_update_post()` directly are let through, because they cannot show a message and would otherwise fail on visitors' screens. Note that `admin-post.php` and `admin-ajax.php` define `WP_ADMIN` themselves, so a front-end form that posts to either one is still blocked while the sender is logged in. A save made by a logged-out visitor is let through even there, because a logged-out request is exempt as well. Saves through the REST API and the admin screens (including Quick Edit and bulk edit) are still checked.
+9. **Some changes are not noticed by the old-screen check.** Code that only writes custom fields, WP-Cron, WP-CLI, XML-RPC, front-end code, and plugins that save through their own Ajax requests (some page builders, for example) do not count as a save, so an older screen can still overwrite what they changed.
+10. **Quick Edit and bulk edit do not run the old-screen check.** They do not notice changes made after the post list was opened. The lock is still checked. The same goes for REST API clients other than the Block Editor, and for edit screens that were already open when the plugin was updated.
+11. **WordPress's own "Custom Fields" panel.** In the Classic Editor, WordPress writes the values of this panel before a plugin can stop the save. When the server stops a save, by the lock or by the old-screen check, the values in this panel are saved anyway.
+12. **Autosaving your own draft from an old screen.** Autosaves are never stopped. When a draft's own author leaves an old screen open, its autosave can replace what someone else saved in that draft (see 6), and that screen then counts as the latest one.
 
 == Installation ==
 
@@ -89,6 +95,11 @@ Yes, deliberately. If the same account opens the same post in a second tab, wind
 7. Core's post-locked dialog in the Classic Editor, with Edit Conflict Guard's explanation added and the "Take over" button removed.
 
 == Changelog ==
+
+= 1.3.0 =
+* Added: a save is now stopped when someone else saved the post after you opened your edit screen, even if they have already closed theirs. The message says who saved it, when, and what changed, and lets you view the latest version or overwrite it. This starts working on existing sites as soon as they are updated. You can turn it off under Settings > Edit Conflict Guard.
+* Added: a notice on the edit screen when the post has been saved elsewhere, before you try to save.
+* Fixed: in the Block Editor, a second tab that was already open when the plugin was updated could save its meta box fields although the save of the post itself was blocked.
 
 = 1.2.1 =
 * Fixed: in the Block Editor, anything entered in meta boxes (SEO fields, custom fields and other classic-style panels added by plugins) was not saved, and no error was shown. This happened on every save of a post type this plugin protects, and started in 1.2.0. The title and content were saved normally. Please re-enter anything that was lost.
@@ -134,6 +145,9 @@ Yes, deliberately. If the same account opens the same post in a second tab, wind
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+New, and on as soon as you update: a save is stopped if someone else saved the post after you opened your screen. You can view the latest version or overwrite it. Turn it off under Settings > Edit Conflict Guard.
 
 = 1.2.1 =
 Fixes meta box fields (SEO plugins, custom fields and similar panels) silently not being saved in the Block Editor since 1.2.0. Please update, then re-enter anything that was lost.

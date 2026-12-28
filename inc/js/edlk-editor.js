@@ -8,9 +8,26 @@
 	var storageKey   = 'edlk_session_' + postId;
 	var sessionId    = sessionStorage.getItem( storageKey );
 	if ( ! sessionId ) {
-		sessionId = ( window.crypto && crypto.randomUUID ) ? crypto.randomUUID() : ( 'edlk-' + Date.now() + '-' + Math.random().toString( 16 ).slice( 2 ) );
+		sessionId = createId();
 		sessionStorage.setItem( storageKey, sessionId );
 	}
+
+	/*
+	 * The mark this screen sends with every save, so the server can tell whether the post was saved
+	 * elsewhere after this screen was opened. The screen ID is new on every load and is not kept in
+	 * sessionStorage, because a duplicated tab copies sessionStorage.
+	 * この画面が保存のたびに送る印。画面を開いた後にほかで保存されたかを、サーバーがこれで見分ける。
+	 * 画面 ID は読み込みのたびに作り、sessionStorage には置かない（タブを複製すると中身も写るため）。
+	 */
+	var screenMark = { screen: createId(), base: EdlkData.markBase, hashes: EdlkData.markHashes, overwrite: '' };
+
+	// The save this screen has already been told about, so Heartbeat does not repeat the notice.
+	// すでに知らせた保存。Heartbeat のたびに同じ通知を出さないため。
+	var notifiedToken = '';
+
+	// Set while the last save of the post was stopped as out of date.
+	// 直前の本体の保存が、古い画面として止められている間だけ true。
+	var postSaveStopped = false;
 
 	/*
 	 * True once this screen has actually held the lock. Heartbeat's renew() is `WHERE session_id = %s`,
@@ -23,6 +40,61 @@
 	var dialog      = null;
 	var dialogParts = null;
 	var retryAction = null;
+	var overwriteAction = null;
+
+	/**
+	 * Creates a random ID.
+	 * ランダムな ID を作る。
+	 */
+	function createId() {
+		return ( window.crypto && crypto.randomUUID ) ? crypto.randomUUID() : ( 'edlk-' + Date.now() + '-' + Math.random().toString( 16 ).slice( 2 ) );
+	}
+
+	/**
+	 * Builds the mark string (the format is in Etbs_Ecg_Save_Mark).
+	 * 印の文字列を組み立てる（形式は Etbs_Ecg_Save_Mark にある）。
+	 */
+	function getMark() {
+		return [ postId, screenMark.screen, screenMark.base, screenMark.hashes, screenMark.overwrite ].join( '.' );
+	}
+
+	/**
+	 * Copies the current mark into the classic form. Core's preview submits the form without a submit
+	 * event, so the field has to be right at all times.
+	 * 今の印をクラシックのフォームに写す。コアのプレビューは submit イベントを起こさずに送信するので、
+	 * 欄は常に正しくしておく必要がある。
+	 */
+	function syncMarkField() {
+		var form  = document.getElementById( 'post' );
+		var field = form && form.querySelector( 'input[name="edlk_mark"]' );
+		if ( field ) { field.value = getMark(); }
+	}
+
+	/**
+	 * Takes in the mark status from the lock check or Heartbeat. After this screen's own save, that save
+	 * becomes the new starting point and any permission to overwrite is used up.
+	 * ロック確認や Heartbeat で届いた印の状態を取り込む。自分の画面が保存した後は、その保存が新しい
+	 * 出発点になり、上書きの許可は使い終わる。
+	 */
+	function applyMarkStatus( data ) {
+		if ( ! data.base ) { return; }
+		screenMark.base      = data.base;
+		screenMark.hashes    = data.hashes;
+		screenMark.overwrite = '';
+		notifiedToken        = '';
+		syncMarkField();
+		clearNotice( 'edlk-stale' );
+	}
+
+	/**
+	 * Tells the user, before they save, that the post was saved elsewhere. Once per save.
+	 * ほかで保存されたことを、利用者が保存する前に知らせる。1回の保存につき1度だけ。
+	 */
+	function notifyStale( stale ) {
+		if ( ! stale || stale.token === notifiedToken || stale.token === screenMark.overwrite ) { return; }
+		notifiedToken = stale.token;
+		showNotice( 'edlk-stale', '', [ stale.message, stale.changed, i18n.staleNotice ], { label: i18n.viewLatest, url: stale.viewUrl } );
+	}
 
 	/**
 	 * Replaces every %1$s in a template with the name (one sentence may need the name more than once,
@@ -67,6 +139,8 @@
 		var body    = makeElement( 'div', 'edlk-dialog__body' );
 		var admin   = makeElement( 'p', 'edlk-dialog__admin' );
 		var buttons = makeElement( 'div', 'edlk-dialog__buttons' );
+		var view    = makeElement( 'a', 'button button-primary', i18n.viewLatest );
+		var replace = makeElement( 'button', 'button', i18n.overwriteButton );
 		var close   = makeElement( 'button', 'button', i18n.closeButton );
 		var retry   = makeElement( 'button', 'button button-primary', i18n.saveAgainButton );
 
@@ -74,6 +148,17 @@
 		body.id    = 'edlk-lock-dialog-body';
 		close.type = 'button';
 		retry.type = 'button';
+
+		// The dialog stays open behind the new tab, so the user can come back and decide.
+		// 新しいタブを開いてもダイアログは残す（見てから戻って決められるように）。
+		view.target  = '_blank';
+		view.rel     = 'noopener noreferrer';
+		replace.type = 'button';
+		replace.addEventListener( 'click', function() {
+			var action = overwriteAction;
+			dialog.close();
+			if ( action ) { action(); }
+		} );
 
 		close.addEventListener( 'click', function() { dialog.close(); } );
 		retry.addEventListener( 'click', function() {
@@ -85,6 +170,8 @@
 		// dialog 自体に padding は無いので、ここに届くクリックは ::backdrop（ダイアログの外）だけ。
 		dialog.addEventListener( 'click', function( e ) { if ( e.target === dialog ) { dialog.close(); } } );
 
+		buttons.appendChild( view );
+		buttons.appendChild( replace );
 		buttons.appendChild( close );
 		buttons.appendChild( retry );
 		inner.appendChild( title );
@@ -94,8 +181,46 @@
 		dialog.appendChild( inner );
 		document.body.appendChild( dialog );
 
-		dialogParts = { title: title, body: body, admin: admin, retryButton: retry };
+		dialogParts = { title: title, body: body, admin: admin, retryButton: retry, viewLink: view, overwriteButton: replace };
 		return dialog;
+	}
+
+	/**
+	 * Switches the dialog between "locked" and "out of date", which have different buttons.
+	 * ダイアログを「ロック中」と「古い画面」で切り替える。並ぶボタンが違う。
+	 */
+	function setDialogMode( isStale ) {
+		dialog.classList.toggle( 'edlk-dialog--stale', isStale );
+		dialogParts.viewLink.hidden        = ! isStale;
+		dialogParts.overwriteButton.hidden = ! isStale;
+		dialogParts.retryButton.hidden     = isStale;
+	}
+
+	/**
+	 * Shows the modal that says the post was saved elsewhere after this screen was opened.
+	 * この画面を開いた後にほかで保存されたことを伝えるモーダルを出す。
+	 *
+	 * @param {Object}   stale     { token, message, changed, warning, viewUrl }
+	 * @param {Function} overwrite Runs the save again after the user chose to overwrite / 上書きを選んだ後に保存をやり直す処理
+	 */
+	function showStaleModal( stale, overwrite ) {
+		var d = buildDialog();
+		setDialogMode( true );
+		dialogParts.title.textContent = stale.message;
+		setParagraphs( dialogParts.body, [ stale.changed, stale.warning ] );
+		setAdminHint( dialogParts.admin, false );
+		dialogParts.viewLink.href = stale.viewUrl;
+
+		// The permission names this one save. If someone saves again before it is used, the server stops us again.
+		// 許可はこの1回の保存に対するもの。使う前にまた誰かが保存していれば、サーバーがもう一度止める。
+		overwriteAction = function() {
+			screenMark.overwrite = stale.token;
+			syncMarkField();
+			overwrite();
+		};
+
+		if ( ! d.open ) { d.showModal(); }
+		dialogParts.viewLink.focus();
 	}
 
 	/**
@@ -142,6 +267,7 @@
 	function showLockedModal( info, retry ) {
 		var d    = buildDialog();
 		var name = info.holderName;
+		setDialogMode( false );
 
 		if ( info.holderIsSelf ) {
 			dialogParts.title.textContent = i18n.selfTitle;
@@ -192,13 +318,20 @@
 	 * @param {string}   id    Notice ID; a notice with the same ID is replaced / 通知の ID（同じ ID の通知は置き換える）
 	 * @param {string}   title Bold heading; not used in the block editor, whose notice is one string / 太字の見出し。ブロックエディタの通知は1つの文字列なので使わない
 	 * @param {string[]} lines Body lines / 本文
+	 * @param {Object}   link  Optional { label, url }, opened in a new tab / 任意。新しいタブで開くリンク
 	 */
-	function showNotice( id, title, lines ) {
+	function showNotice( id, title, lines, link ) {
 		if ( document.body.classList.contains( 'block-editor-page' ) ) {
 			try {
 				var notices = window.wp && wp.data && wp.data.dispatch( 'core/notices' );
 				if ( notices && notices.createWarningNotice ) {
-					notices.createWarningNotice( lines.join( ' ' ), { id: id, isDismissible: true } );
+					notices.createWarningNotice( lines.join( ' ' ), {
+						id: id,
+						isDismissible: true,
+						// A notice action with a URL opens in the same tab and would leave the edit screen.
+						// url を渡すと同じタブで開き、編集画面から離れてしまう。
+						actions: link ? [ { label: link.label, onClick: function() { window.open( link.url, '_blank', 'noopener,noreferrer' ); } } ] : []
+					} );
 					return;
 				}
 			} catch ( err ) {
@@ -215,6 +348,9 @@
 		lines.forEach( function( line ) {
 			$notice.append( $( '<p></p>' ).text( line ) );
 		} );
+		if ( link ) {
+			$notice.append( $( '<p></p>' ).append( $( '<a target="_blank" rel="noopener noreferrer"></a>' ).attr( 'href', link.url ).text( link.label ) ) );
+		}
 
 		var $anchor = $( '.wp-header-end' ).first();
 		if ( $anchor.length ) {
@@ -246,16 +382,19 @@
 
 	/**
 	 * Tries to acquire the lock (keeps it if already held; returns the holder if someone else has it).
-	 * The callback receives { ok, locked, holderName, holderIsSelf }; ok means the server answered properly.
+	 * The callback receives { ok, locked, holderName, holderIsSelf, stale }; ok means the server answered
+	 * properly, and stale is set when the post was saved elsewhere after this screen was opened.
 	 * ロック取得を試みる（既に保持していれば維持、他者保持中ならその情報を返す）。
-	 * callback には { ok, locked, holderName, holderIsSelf } を渡す。ok は「サーバから正しい応答が返った」。
+	 * callback には { ok, locked, holderName, holderIsSelf, stale } を渡す。ok は「サーバから正しい応答が
+	 * 返った」。stale は、この画面を開いた後にほかで保存されていたときに入る。
 	 */
 	function acquire( callback ) {
 		$.post( EdlkData.ajaxUrl, {
 			action:     'edlk_acquire',
 			nonce:      EdlkData.nonce,
 			post_id:    postId,
-			session_id: sessionId
+			session_id: sessionId,
+			edlk_mark:  getMark()
 		} ).done( function( res ) {
 			if ( ! res || ! res.success ) {
 				callback( { ok: false, locked: false, holderName: '', holderIsSelf: false } );
@@ -265,8 +404,10 @@
 				ok:           true,
 				locked:       !! res.data.locked,
 				holderName:   res.data.holderName || '',
-				holderIsSelf: !! res.data.holderIsSelf
+				holderIsSelf: !! res.data.holderIsSelf,
+				stale:        res.data.stale || null
 			};
+			applyMarkStatus( res.data );
 			if ( ! result.locked ) {
 				hasHeldLock = true;
 				// The lock is ours now, so neither "open in another edit screen" nor "taken over" is true any more.
@@ -283,15 +424,19 @@
 	}
 
 	/**
-	 * Runs a save action after checking the lock. When the lock cannot be had, shows the modal, and
-	 * "Save again" starts over from the same check.
-	 * 保存系の操作をロック確認つきで実行する。ロックを取れなければモーダルを出し、
-	 * 「もう一度保存」で同じ確認からやり直す。
+	 * Runs a save action after checking the lock and whether this screen is out of date. When either
+	 * check fails, shows the modal, and its save button starts over from the same checks.
+	 * 保存系の操作を、ロックと「画面が古くないか」の確認つきで実行する。どちらかで止まったら
+	 * モーダルを出し、そこからの保存は同じ確認からやり直す。
 	 */
 	function attempt( proceed ) {
 		acquire( function( result ) {
 			if ( result.locked ) {
 				showLockedModal( result, function() { attempt( proceed ); } );
+				return;
+			}
+			if ( result.stale ) {
+				showStaleModal( result.stale, function() { attempt( proceed ); } );
 				return;
 			}
 			proceed();
@@ -310,14 +455,20 @@
 				i18n.selfNoticeLine2
 			] );
 		}
+		// The page may have come from the browser's cache, already out of date.
+		// ブラウザのキャッシュから出た画面は、開いた時点ですでに古いことがある。
+		notifyStale( result.stale );
 	} );
 
 	/* ---------- Extend by Heartbeat and watch for a lost lock / Heartbeatで延長し、途中でロックを失っていないか監視 ---------- */
 	$( document ).on( 'heartbeat-send.edlk', function( e, data ) {
-		data.edlk = { post_id: postId, session_id: sessionId };
+		data.edlk = { post_id: postId, session_id: sessionId, mark: getMark() };
 	} );
 	$( document ).on( 'heartbeat-tick.edlk', function( e, data ) {
-		if ( ! data || ! data.edlk || ! data.edlk.lost ) { return; }
+		if ( ! data || ! data.edlk ) { return; }
+		applyMarkStatus( data.edlk );
+		notifyStale( data.edlk.stale );
+		if ( ! data.edlk.lost ) { return; }
 		// When another user takes over, core's post-taken-over dialog and revision saving deal with it, so stay
 		// quiet. Only a takeover by another edit screen of the same account is reported.
 		// 他のユーザーに奪われた場合はコアの post-taken-over ダイアログとリビジョン保存が面倒を見るので、
@@ -358,6 +509,7 @@
 		hidden.name  = 'edlk_session_id';
 		hidden.value = sessionId;
 		classicForm.appendChild( hidden );
+		syncMarkField();
 
 		classicForm.addEventListener( 'submit', function( e ) {
 			e.preventDefault();
@@ -428,12 +580,49 @@
 		} );
 	}, true );
 
-	/* ---------- Block editor: send the session ID with REST saves (for the server-side gate) / Gutenberg: REST保存リクエストに session_id を付与（サーバー側ゲート用） ---------- */
+	/* ---------- Block editor: send the session ID and the mark with REST saves (for the server-side gates) / Gutenberg: REST保存リクエストに session_id と画面の印を付与（サーバー側ゲート用） ---------- */
+	/**
+	 * Tells whether an apiFetch request saves this post itself (not an autosave, not another post).
+	 * apiFetch のリクエストが、この投稿本体の保存かどうかを返す（自動保存や別の投稿は含まない）。
+	 */
+	function isPostSave( options ) {
+		var target = ( options.path || options.url || '' ).split( '?' )[ 0 ];
+		var tail   = '/' + EdlkData.restBase + '/' + postId;
+		return /^(PUT|POST|PATCH)$/i.test( options.method || '' ) && target.slice( -tail.length ) === tail;
+	}
+
 	if ( window.wp && wp.apiFetch ) {
 		wp.apiFetch.use( function( options, next ) {
 			options.headers = options.headers || {};
 			options.headers[ 'X-Edlk-Session' ] = sessionId;
-			return next( options );
+			options.headers[ 'X-Edlk-Mark' ]    = getMark();
+
+			// WordPress 6.3 and earlier send the meta boxes even when the save of the post was stopped.
+			// Sending them would write half of a stopped save, and make this screen the last one to save.
+			// WordPress 6.3 以前は、本体の保存が止まってもメタボックスを送る。送ると、止めた保存の半分だけが
+			// 書き込まれ、しかもこの画面が「最後に保存した画面」になってしまう。
+			if ( postSaveStopped && /[?&]meta-box-loader=/.test( options.url || '' ) ) {
+				return Promise.reject( { code: 'edlk_stale', message: '' } );
+			}
+			if ( ! isPostSave( options ) ) { return next( options ); }
+
+			return next( options ).then( function( response ) {
+				postSaveStopped = false;
+				// Ask for the new starting point now instead of waiting for the next beat.
+				// 次の beat を待たずに、新しい出発点を受け取る。
+				if ( wp.heartbeat && wp.heartbeat.connectNow ) { wp.heartbeat.connectNow(); }
+				return response;
+			}, function( error ) {
+				// Saves that skip the button (a keyboard shortcut, for example) are stopped by the server.
+				// ボタンを通らない保存（キーボードなど）は、サーバーが止める。
+				if ( error && 'edlk_stale' === error.code && error.data && error.data.stale ) {
+					postSaveStopped = true;
+					showStaleModal( error.data.stale, function() {
+						attempt( function() { wp.data.dispatch( 'core/editor' ).savePost(); } );
+					} );
+				}
+				throw error;
+			} );
 		} );
 	}
 
