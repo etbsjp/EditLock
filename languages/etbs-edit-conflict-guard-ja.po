@@ -14,7 +14,7 @@ msgstr "ETBS Edit Conflict Guard は、旧版にあたる EditLock がこのサ�
 
 #: inc/class-etbs-ecg-legacy-guard.php:74
 msgid "The two share the same settings, lock table and scheduled task, so only one of them can run."
-msgstr "この 2 つのプラグインは設定・ロックテーブル・定期実行タスクを共有しているため、同時に動かすことはできません。"
+msgstr "この2つのプラグインは設定・ロックテーブル・定期実行タスクを共有しているため、同時に動かすことはできません。"
 
 #: inc/class-etbs-ecg-legacy-guard.php:77
 msgid "Deactivate EditLock to switch over. Your saved settings are kept."
@@ -22,7 +22,7 @@ msgstr "EditLock を無効化すると切り替わります。設定はそのま
 
 #: inc/class-etbs-ecg-legacy-guard.php:78
 msgid "Delete EditLock only after this plugin is running, because deleting it removes the shared lock table."
-msgstr "EditLock の削除は、このプラグインが動作を開始してから行ってください。2 つのプラグインで共有しているロックテーブルが、削除と一緒に消えるためです。"
+msgstr "EditLock の削除は、このプラグインが動作を開始してから行ってください。2つのプラグインで共有しているロックテーブルが、削除と一緒に消えるためです。"
 
 #: inc/class-etbs-ecg-settings-page.php:44
 #: inc/class-etbs-ecg-settings-page.php:167
@@ -35,7 +35,7 @@ msgstr "Edit Conflict Guard"
 
 #: inc/class-etbs-ecg-settings-page.php:88
 msgid "Force release this lock? The user currently editing may fail to save."
-msgstr "このロックを強制解除しますか？編集中のユーザーの保存が失敗する可能性があります。"
+msgstr "このロックを強制解除しますか ? 編集中のユーザーの保存が失敗する可能性があります。"
 
 #: inc/class-etbs-ecg-settings-page.php:89
 msgid "Releasing..."
@@ -81,7 +81,7 @@ msgstr "編集画面を開いたときに通知が出るのは、同じアカウ
 
 #: inc/class-etbs-ecg-settings-page.php:190
 msgid "Lock expiration (seconds)"
-msgstr "ロックの有効期限（秒）"
+msgstr "ロックの有効期限 (秒)"
 
 #: inc/class-etbs-ecg-settings-page.php:194
 msgid "While the edit screen is open, the lock is automatically extended via Heartbeat."
@@ -97,7 +97,7 @@ msgstr "対象から除外する投稿タイプ"
 
 #: inc/class-etbs-ecg-settings-page.php:208
 msgid "Checked post types are excluded from locking (all unchecked types are included)."
-msgstr "チェックした投稿タイプはロックの対象外になります（未チェックのタイプは全て対象）。"
+msgstr "チェックした投稿タイプはロックの対象外になります (未チェックのタイプはすべて対象)。"
 
 #: inc/class-etbs-ecg-settings-page.php:212
 msgid "Moving to trash"
@@ -109,7 +109,7 @@ msgstr "ゴミ箱への移動もロック対象にする"
 
 #: inc/class-etbs-ecg-settings-page.php:219
 msgid "When enabled, moving a locked post to trash is blocked no matter who holds the lock (even from the holder's own other tab)."
-msgstr "オンにすると、ロック中の投稿は編集中のユーザーが誰であれ（本人の別タブでも）ゴミ箱への移動がブロックされます。"
+msgstr "オンにすると、ロック中の投稿は編集中のユーザーが誰であれ (本人の別タブでも) ゴミ箱への移動がブロックされます。"
 
 #: inc/class-etbs-ecg-settings-page.php:220
 msgid "For bulk trash actions from the list screen, if a locked post is included, processing stops at that point and the remaining posts are left unprocessed."
@@ -117,7 +117,7 @@ msgstr "一覧画面での複数選択による一括ゴミ箱移動は、対象
 
 #: inc/class-etbs-ecg-settings-page.php:222
 msgid "Note: If the \"Move to trash\" button in the block editor (Gutenberg) is blocked, WordPress's own error handling may briefly show a \"Moved to trash\" success notice even though the post was not actually moved (the post data is unaffected); reloading the post list will confirm it is still published."
-msgstr "注意: ブロック編集画面（Gutenberg）内の「ゴミ箱へ移動」ボタンでブロックされた場合、実際には移動していない（投稿データには影響しません）にもかかわらず、画面上には「ゴミ箱へ移動しました」という成功通知が一瞬表示されることがあります（WordPress 側のエラーハンドリングの挙動によるもので、投稿一覧を再読み込みすると公開状態のままであることが確認できます）。"
+msgstr "注意: ブロック編集画面 (Gutenberg) 内の「ゴミ箱へ移動」ボタンでブロックされた場合、実際には移動していない (投稿データには影響しません) にもかかわらず、画面上には「ゴミ箱へ移動しました」という成功通知が一瞬表示されることがあります (WordPress 側のエラーハンドリングの挙動によるもので、投稿一覧を再読み込みすると公開状態のままであることが確認できます)。"
 
 #: inc/class-etbs-ecg-settings-page.php:227
 msgid "Save Settings"
@@ -187,7 +187,7 @@ msgstr "サポート"
 #: inc/class-etbs-ecg-settings-page.php:275
 #, php-format
 msgid "For paid support or custom development, please get in touch %s."
-msgstr "有償サポートやカスタマイズをご希望の方は、%sからお問い合わせください。"
+msgstr "有償サポートやカスタマイズをご希望の方は、%s からお問い合わせください。"
 
 #: inc/class-etbs-ecg-settings-page.php:276
 msgid "via this page"
@@ -195,7 +195,7 @@ msgstr "こちらのページ"
 
 #: inc/func.php:116
 msgid "Every 10 Minutes (Edit Conflict Guard)"
-msgstr "10 分ごと (Edit Conflict Guard)"
+msgstr "10分ごと (Edit Conflict Guard)"
 
 #. translators: %s: display name of the current user's own account
 #: inc/func.php:330
